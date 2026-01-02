@@ -1,0 +1,51 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Project {
+  id             String   @id @default(uuid())
+  userId         String   @map("user_id")
+  name           String
+  timelineData   String   @map("timeline_data") // JSON as TEXT in SQLite
+  exportSettings String?  @map("export_settings") // JSON as TEXT in SQLite
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+  deletedAt      DateTime? @map("deleted_at")
+
+  exportJobs ExportJob[]
+
+  @@map("projects")
+}
+
+model ExportJob {
+  id           String    @id @default(uuid())
+  projectId    String    @map("project_id")
+  status       String    // 'queued' | 'processing' | 'completed' | 'failed'
+  progress     Int       @default(0)
+  outputUrl    String?   @map("output_url")
+  errorMessage String?   @map("error_message")
+  createdAt    DateTime  @default(now()) @map("created_at")
+  completedAt  DateTime? @map("completed_at")
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@map("export_jobs")
+}
+
+model MediaCache {
+  id         String   @id @default(uuid())
+  youtubeUrl String   @unique @map("youtube_url")
+  mediaInfo  String   @map("media_info") // JSON as TEXT in SQLite
+  cachedAt   DateTime @default(now()) @map("cached_at")
+  expiresAt  DateTime @map("expires_at")
+
+  @@map("media_cache")
+}
